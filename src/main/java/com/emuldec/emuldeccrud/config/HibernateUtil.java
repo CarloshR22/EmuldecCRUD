@@ -1,3 +1,4 @@
+
 package com.emuldec.emuldeccrud.config;
 
 import org.hibernate.SessionFactory;
@@ -6,6 +7,8 @@ import org.hibernate.cfg.Configuration;
 import com.emuldec.emuldeccrud.model.Producto;
 import com.emuldec.emuldeccrud.model.Categoria;
 import com.emuldec.emuldeccrud.model.Proveedor;
+import com.emuldec.emuldeccrud.model.Cliente;
+import com.emuldec.emuldeccrud.model.Pedido;
 
 public class HibernateUtil {
 
@@ -19,6 +22,8 @@ public class HibernateUtil {
                     .addAnnotatedClass(Producto.class)
                     .addAnnotatedClass(Categoria.class)
                     .addAnnotatedClass(Proveedor.class)
+                    .addAnnotatedClass(Cliente.class)
+                    .addAnnotatedClass(Pedido.class)
                     .buildSessionFactory();
 
         } catch (Throwable ex) {

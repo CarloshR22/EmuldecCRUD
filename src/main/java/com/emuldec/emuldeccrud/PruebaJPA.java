@@ -13,12 +13,16 @@ public class PruebaJPA {
         try (Session session =
                 HibernateUtil.getSessionFactory().openSession()) {
 
-            // 1. CONSULTAR TODOS LOS PRODUCTOS
-            System.out.println("\n=== PRODUCTOS DE EMULDEC ===");
+            // CONSULTA 1: PRODUCTOS ORDENADOS POR NOMBRE
+            System.out.println(
+                    "\n=== PRODUCTOS ORDENADOS POR NOMBRE ===");
 
             List<Producto> productos = session.createQuery(
-                    "SELECT p FROM Producto p",
+                    "SELECT p FROM Producto p "
+                    + "ORDER BY p.nombre ASC",
                     Producto.class)
+                    .setFirstResult(0)
+                    .setMaxResults(5)
                     .getResultList();
 
             for (Producto p : productos) {
@@ -26,18 +30,23 @@ public class PruebaJPA {
                         "ID: " + p.getId()
                         + " | Nombre: " + p.getNombre()
                         + " | Precio: $" + p.getPrecio()
-                        + " | Cantidad: " + p.getCantidad()
                 );
             }
 
-            // 2. CONSULTAR PRODUCTOS POR CATEGORIA
-            System.out.println("\n=== PRODUCTOS POR CATEGORIA ===");
+            // CONSULTA 2: PRODUCTOS POR CATEGORIA
+            System.out.println(
+                    "\n=== PRODUCTOS POR CATEGORIA ===");
 
-            List<Producto> productosCategoria = session.createQuery(
+            List<Producto> productosCategoria =
+                    session.createQuery(
                     "SELECT p FROM Producto p "
-                    + "WHERE p.categoria.nombre = :nombre",
+                    + "WHERE p.categoria.nombre = :nombre "
+                    + "ORDER BY p.precio ASC",
                     Producto.class)
-                    .setParameter("nombre", "Emulsiones asfalticas")
+                    .setParameter(
+                            "nombre", "Emulsiones asfalticas")
+                    .setFirstResult(0)
+                    .setMaxResults(5)
                     .getResultList();
 
             for (Producto p : productosCategoria) {
@@ -47,14 +56,19 @@ public class PruebaJPA {
                 );
             }
 
-            // 3. CONSULTAR PRODUCTOS POR PRECIO
-            System.out.println("\n=== PRODUCTOS CON PRECIO MAYOR A $40 ===");
+            // CONSULTA 3: PRODUCTOS CON PRECIO MAYOR A $40
+            System.out.println(
+                    "\n=== PRODUCTOS CON PRECIO MAYOR A $40 ===");
 
-            List<Producto> productosPrecio = session.createQuery(
+            List<Producto> productosPrecio =
+                    session.createQuery(
                     "SELECT p FROM Producto p "
-                    + "WHERE p.precio > :precio",
+                    + "WHERE p.precio > :precio "
+                    + "ORDER BY p.precio DESC",
                     Producto.class)
                     .setParameter("precio", 40.0)
+                    .setFirstResult(0)
+                    .setMaxResults(5)
                     .getResultList();
 
             for (Producto p : productosPrecio) {
@@ -64,14 +78,20 @@ public class PruebaJPA {
                 );
             }
 
-            // 4. CONSULTAR PRODUCTOS POR PROVEEDOR
-            System.out.println("\n=== PRODUCTOS POR PROVEEDOR ===");
+            // CONSULTA 4: PRODUCTOS POR PROVEEDOR
+            System.out.println(
+                    "\n=== PRODUCTOS POR PROVEEDOR ===");
 
-            List<Producto> productosProveedor = session.createQuery(
+            List<Producto> productosProveedor =
+                    session.createQuery(
                     "SELECT p FROM Producto p "
-                    + "WHERE p.proveedor.nombre = :proveedor",
+                    + "WHERE p.proveedor.nombre = :proveedor "
+                    + "ORDER BY p.nombre ASC",
                     Producto.class)
-                    .setParameter("proveedor", "Proveedor EMULDEC")
+                    .setParameter(
+                            "proveedor", "Proveedor EMULDEC")
+                    .setFirstResult(0)
+                    .setMaxResults(5)
                     .getResultList();
 
             for (Producto p : productosProveedor) {
@@ -81,10 +101,12 @@ public class PruebaJPA {
                 );
             }
 
-            System.out.println("\n=== CONSULTAS JPQL FINALIZADAS ===");
+            System.out.println(
+                    "\n=== CONSULTAS JPQL FINALIZADAS ===");
 
         } catch (Exception e) {
-            System.err.println("Error en las consultas JPQL:");
+            System.err.println(
+                    "Error en las consultas JPQL:");
             e.printStackTrace();
 
         } finally {
