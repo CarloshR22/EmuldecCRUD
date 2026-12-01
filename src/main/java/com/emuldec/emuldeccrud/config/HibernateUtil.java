@@ -1,42 +1,64 @@
 
 package com.emuldec.emuldeccrud.config;
 
-import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
-
 import com.emuldec.emuldeccrud.model.Producto;
 import com.emuldec.emuldeccrud.model.Categoria;
 import com.emuldec.emuldeccrud.model.Proveedor;
 import com.emuldec.emuldeccrud.model.Cliente;
 import com.emuldec.emuldeccrud.model.Pedido;
+import com.emuldec.emuldeccrud.model.DetallePedido;
+
+import org.hibernate.SessionFactory;
+import org.hibernate.cfg.Configuration;
 
 public class HibernateUtil {
 
-    private static final SessionFactory SESSION_FACTORY =
-            buildSessionFactory();
+    private static final SessionFactory sessionFactory =
+            construirSessionFactory();
 
-    private static SessionFactory buildSessionFactory() {
+    private static SessionFactory construirSessionFactory() {
+
         try {
-            return new Configuration()
-                    .configure("hibernate.cfg.xml")
-                    .addAnnotatedClass(Producto.class)
-                    .addAnnotatedClass(Categoria.class)
-                    .addAnnotatedClass(Proveedor.class)
-                    .addAnnotatedClass(Cliente.class)
-                    .addAnnotatedClass(Pedido.class)
-                    .buildSessionFactory();
 
-        } catch (Throwable ex) {
-            System.err.println("Error al inicializar Hibernate: " + ex);
-            throw new ExceptionInInitializerError(ex);
+            Configuration configuration = new Configuration();
+
+            // CARGAR CONFIGURACION DE POSTGRESQL
+            configuration.configure("hibernate.cfg.xml");
+
+            // REGISTRAR ENTIDADES JPA
+            configuration.addAnnotatedClass(Producto.class);
+            configuration.addAnnotatedClass(Categoria.class);
+            configuration.addAnnotatedClass(Proveedor.class);
+            configuration.addAnnotatedClass(Cliente.class);
+            configuration.addAnnotatedClass(Pedido.class);
+            configuration.addAnnotatedClass(DetallePedido.class);
+
+            // CONSTRUIR SESSION FACTORY
+            return configuration.buildSessionFactory();
+
+        } catch (Exception e) {
+
+            System.err.println(
+                    "Error al inicializar Hibernate: "
+                    + e.getMessage());
+
+            throw new ExceptionInInitializerError(e);
         }
     }
 
+    // OBTENER SESSION FACTORY
     public static SessionFactory getSessionFactory() {
-        return SESSION_FACTORY;
+
+        return sessionFactory;
     }
 
+    // CERRAR CONEXION
     public static void shutdown() {
-        getSessionFactory().close();
+
+        if (sessionFactory != null
+                && !sessionFactory.isClosed()) {
+
+            sessionFactory.close();
+        }
     }
 }

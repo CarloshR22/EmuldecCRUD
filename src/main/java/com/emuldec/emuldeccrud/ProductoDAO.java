@@ -3,100 +3,184 @@ package com.emuldec.emuldeccrud;
 
 import com.emuldec.emuldeccrud.config.HibernateUtil;
 import com.emuldec.emuldeccrud.model.Producto;
+
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
+import java.util.List;
+
 public class ProductoDAO {
 
+    // GUARDAR PRODUCTO
     public void guardar(Producto producto) {
-        Transaction transaccion = null;
 
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            transaccion = session.beginTransaction();
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
 
-            session.persist(producto);
+            Transaction tx = session.beginTransaction();
 
-            transaccion.commit();
+            try {
+                session.persist(producto);
+                tx.commit();
 
-            System.out.println("Producto guardado correctamente.");
-        } catch (Exception e) {
-            if (transaccion != null && transaccion.isActive()) {
-                transaccion.rollback();
+            } catch (RuntimeException e) {
+
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+
+                throw e;
             }
-
-            System.err.println("Error al guardar el producto:");
-            e.printStackTrace();
         }
-  }
+    }
 
-    public java.util.List<Producto> listarTodos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+    // LISTAR TODOS LOS PRODUCTOS
+    public List<Producto> listarTodos() {
+
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
             return session.createQuery(
-                    "FROM Producto", Producto.class
-            ).list();
-        } catch (Exception e) {
-            System.err.println("Error al listar los productos:");
-            e.printStackTrace();
-            return java.util.Collections.emptyList();
+                    "SELECT p FROM Producto p "
+                    + "LEFT JOIN FETCH p.categoria "
+                    + "LEFT JOIN FETCH p.proveedor "
+                    + "ORDER BY p.id",
+                    Producto.class).list();
         }
     }
 
+    // BUSCAR PRODUCTO POR ID
     public Producto buscarPorId(Long id) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.get(Producto.class, id);
-        } catch (Exception e) {
-            System.err.println("Error al buscar el producto:");
-            e.printStackTrace();
-            return null;
+
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                    "SELECT p FROM Producto p "
+                    + "LEFT JOIN FETCH p.categoria "
+                    + "LEFT JOIN FETCH p.proveedor "
+                    + "WHERE p.id = :id",
+                    Producto.class)
+                    .setParameter("id", id)
+                    .uniqueResult();
         }
     }
-    
+
+    // BUSCAR PRODUCTO POR CODIGO
+    public Producto buscarPorCodigo(String codigo) {
+
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                    "SELECT p FROM Producto p "
+                    + "LEFT JOIN FETCH p.categoria "
+                    + "LEFT JOIN FETCH p.proveedor "
+                    + "WHERE p.codigo = :codigo",
+                    Producto.class)
+                    .setParameter("codigo", codigo)
+                    .uniqueResult();
+        }
+    }
+
+    // BUSCAR PRODUCTOS POR NOMBRE
+    public List<Producto> buscarPorNombre(String nombre) {
+
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                    "SELECT p FROM Producto p "
+                    + "LEFT JOIN FETCH p.categoria "
+                    + "LEFT JOIN FETCH p.proveedor "
+                    + "WHERE LOWER(p.nombre) LIKE :nombre "
+                    + "ORDER BY p.nombre",
+                    Producto.class)
+                    .setParameter("nombre",
+                            "%" + nombre.toLowerCase() + "%")
+                    .list();
+        }
+    }
+
+    // ACTUALIZAR PRODUCTO
     public void actualizar(Producto producto) {
-        Transaction transaccion = null;
 
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            transaccion = session.beginTransaction();
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
 
-            session.merge(producto);
+            Transaction tx = session.beginTransaction();
 
-            transaccion.commit();
+            try {
+                session.merge(producto);
+                tx.commit();
 
-            System.out.println("Producto actualizado correctamente.");
-        } catch (Exception e) {
-            if (transaccion != null && transaccion.isActive()) {
-                transaccion.rollback();
+            } catch (RuntimeException e) {
+
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+
+                throw e;
             }
-
-            System.err.println("Error al actualizar el producto:");
-            e.printStackTrace();
         }
     }
 
+    // ELIMINAR PRODUCTO
     public void eliminar(Long id) {
-        Transaction transaccion = null;
 
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            transaccion = session.beginTransaction();
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
 
-            Producto producto = session.get(Producto.class, id);
+            Transaction tx = session.beginTransaction();
 
-            if (producto != null) {
+            try {
+
+                Producto producto =
+                        session.get(Producto.class, id);
+
+                if (producto == null) {
+                    throw new IllegalArgumentException(
+                            "Producto no encontrado.");
+                }
+
                 session.remove(producto);
-                System.out.println("Producto eliminado correctamente.");
-            } else {
-                System.out.println("No se encontró el producto con ID: " + id);
-            }
+                tx.commit();
 
-            transaccion.commit();
-        } catch (Exception e) {
-            if (transaccion != null && transaccion.isActive()) {
-                transaccion.rollback();
-            }
+            } catch (RuntimeException e) {
 
-            System.err.println("Error al eliminar el producto:");
-            e.printStackTrace();
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+
+                throw e;
+            }
         }
     }
 
-}
+    // CALCULAR VALOR TOTAL DEL INVENTARIO
+    public double calcularValorInventario() {
 
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
+            Double total = session.createQuery(
+                    "SELECT SUM(p.precio * p.cantidad) "
+                    + "FROM Producto p",
+                    Double.class).uniqueResult();
+
+            return total == null ? 0.0 : total;
+        }
+    }
+
+    // CONTAR PRODUCTOS REGISTRADOS
+    public long contarProductos() {
+
+        try (Session session = HibernateUtil
+                .getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                    "SELECT COUNT(p) FROM Producto p",
+                    Long.class).uniqueResult();
+        }
+    }
+}
